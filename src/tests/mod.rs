@@ -33,7 +33,7 @@ fn test_invalid_proxy_path_target() -> VetisTestResult<()> {
     assert!(some_path.is_err());
     assert_eq!(
         some_path.err(),
-        Some(VetisError::Config(ConfigError::hook("Target cannot be empty")))
+        Some(VetisError::config(ConfigError::hook("Target cannot be empty")))
     );
 
     Ok(())
