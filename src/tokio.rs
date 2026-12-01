@@ -43,16 +43,12 @@ impl ReverseProxyHook {
 }
 
 impl Hook for ReverseProxyHook {
-    fn setup<'a>(&'a mut self) -> VetisFutureResult<'a, ()> {
+    fn init<'a>(&'a mut self) -> VetisFutureResult<'a, ()> {
         Box::pin(async move {
-            let matcher = if let Some(matcher_config) = self
+            let matcher = self
                 .config
                 .matcher()
-            {
-                Some(matcher_config.boxed_matcher())
-            } else {
-                None
-            };
+                .map(|matcher_config| matcher_config.boxed_matcher());
             self.matcher = matcher;
             Ok(())
         })
@@ -96,7 +92,7 @@ impl Hook for ReverseProxyHook {
             ) {
                 Ok(request) => request,
                 Err(e) => {
-                    return Err(VetisError::Host(HostError::Runtime(
+                    return Err(VetisError::host(HostError::Runtime(
                         RuntimeError::new(&e.to_string()).with_status_code(StatusCode::BAD_GATEWAY),
                     )));
                 }
@@ -114,7 +110,7 @@ impl Hook for ReverseProxyHook {
             {
                 Ok(request) => request,
                 Err(e) => {
-                    return Err(VetisError::Host(HostError::Runtime(
+                    return Err(VetisError::host(HostError::Runtime(
                         RuntimeError::new(&e.to_string()).with_status_code(StatusCode::BAD_GATEWAY),
                     )));
                 }
@@ -128,7 +124,7 @@ impl Hook for ReverseProxyHook {
             let upstream_response = match upstream_response {
                 Ok(response) => response,
                 Err(e) => {
-                    return Err(VetisError::Host(HostError::Runtime(
+                    return Err(VetisError::host(HostError::Runtime(
                         RuntimeError::new(&e.to_string()).with_status_code(StatusCode::BAD_GATEWAY),
                     )));
                 }

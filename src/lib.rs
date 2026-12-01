@@ -2,7 +2,7 @@
 #![deny(missing_docs)]
 use serde::{Deserialize, Serialize};
 use vetis::{
-    VetisHook, VetisResult,
+    Str, VetisHook, VetisResult,
     errors::{ConfigError, VetisError},
     hook::HookConfig,
     matcher::MatcherConfig,
@@ -21,7 +21,7 @@ mod tests;
 #[derive(Deserialize)]
 pub struct ReverseProxyHookConfigBuilder {
     matcher: Option<Box<dyn MatcherConfig>>,
-    target: String,
+    target: Str,
 }
 
 impl ReverseProxyHookConfigBuilder {
@@ -44,7 +44,7 @@ impl ReverseProxyHookConfigBuilder {
     ///
     /// * `Self` - The builder.
     pub fn target(mut self, target: &str) -> Self {
-        self.target = target.to_string();
+        self.target = target.into();
         self
     }
 
@@ -58,30 +58,26 @@ impl ReverseProxyHookConfigBuilder {
             .target
             .is_empty()
         {
-            return Err(VetisError::Config(ConfigError::hook("Target cannot be empty")));
+            return Err(VetisError::config(ConfigError::hook("Target cannot be empty")));
         }
 
-        Ok(ReverseProxyHookConfig {
-            matcher: self
-                .matcher
-                .map_or(None, |val| Some(val)),
-            target: self.target,
-        })
+        Ok(ReverseProxyHookConfig { matcher: self.matcher, target: self.target })
     }
 }
 
 /// Configuration for a proxy path.
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct ReverseProxyHookConfig {
     matcher: Option<Box<dyn MatcherConfig>>,
-    target: String,
+    target: Str,
 }
 
 #[typetag::serde(name = "rev-proxy")]
 impl HookConfig for ReverseProxyHookConfig {
-    fn matcher(&self) -> Option<&Box<dyn MatcherConfig>> {
+    fn matcher(&self) -> Option<&dyn MatcherConfig> {
         self.matcher
             .as_ref()
+            .map(|m| m.as_ref())
     }
 
     fn boxed_clone(&self) -> Box<dyn HookConfig> {
@@ -100,7 +96,7 @@ impl ReverseProxyHookConfig {
     ///
     /// * `ProxyHookConfigBuilder` - The builder.
     pub fn builder() -> ReverseProxyHookConfigBuilder {
-        ReverseProxyHookConfigBuilder { matcher: None, target: "http://localhost:8080".to_string() }
+        ReverseProxyHookConfigBuilder { matcher: None, target: "http://localhost:8080".into() }
     }
 
     /// Returns the target of the proxy path.
@@ -110,5 +106,14 @@ impl ReverseProxyHookConfig {
     /// * `&str` - The target of the proxy path.
     pub fn target(&self) -> &str {
         &self.target
+    }
+
+    /// Returns mutable target of the proxy path.
+    ///
+    /// # Returns
+    ///
+    /// * `&mut Str` - The mutable target of the proxy path.
+    pub fn target_mut(&mut self) -> &mut Str {
+        &mut self.target
     }
 }
