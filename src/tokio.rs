@@ -40,6 +40,16 @@ impl ReverseProxyHook {
     pub fn new(config: ReverseProxyHookConfig) -> ReverseProxyHook {
         ReverseProxyHook { matcher: None, config }
     }
+
+    /// Return reference to the hook configuration
+    pub fn config(&self) -> &ReverseProxyHookConfig {
+        &self.config
+    }
+
+    /// Return mutable reference to the hook configuration
+    pub fn config_mut(&mut self) -> &mut ReverseProxyHookConfig {
+        &mut self.config
+    }
 }
 
 impl Hook for ReverseProxyHook {
