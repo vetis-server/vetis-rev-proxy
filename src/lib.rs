@@ -54,14 +54,16 @@ impl ReverseProxyHookConfigBuilder {
     ///
     /// * `VetisResult<ReverseProxyHookConfig>` - The `ReverseProxyHookConfig` with the configured settings.
     pub fn build(self) -> VetisResult<ReverseProxyHookConfig> {
-        if self
-            .target
-            .is_empty()
-        {
-            return Err(VetisError::config(ConfigError::hook("Target cannot be empty")));
+        if self.target.is_empty() {
+            return Err(VetisError::config(ConfigError::hook(
+                "Target cannot be empty",
+            )));
         }
 
-        Ok(ReverseProxyHookConfig { matcher: self.matcher, target: self.target })
+        Ok(ReverseProxyHookConfig {
+            matcher: self.matcher,
+            target: self.target,
+        })
     }
 }
 
@@ -75,9 +77,7 @@ pub struct ReverseProxyHookConfig {
 #[typetag::serde(name = "rev-proxy")]
 impl HookConfig for ReverseProxyHookConfig {
     fn matcher(&self) -> Option<&dyn MatcherConfig> {
-        self.matcher
-            .as_ref()
-            .map(|m| m.as_ref())
+        self.matcher.as_ref().map(|m| m.as_ref())
     }
 
     fn boxed_clone(&self) -> Box<dyn HookConfig> {
@@ -96,7 +96,10 @@ impl ReverseProxyHookConfig {
     ///
     /// * `ProxyHookConfigBuilder` - The builder.
     pub fn builder() -> ReverseProxyHookConfigBuilder {
-        ReverseProxyHookConfigBuilder { matcher: None, target: "http://localhost:8080".into() }
+        ReverseProxyHookConfigBuilder {
+            matcher: None,
+            target: "http://localhost:8080".into(),
+        }
     }
 
     /// Returns the target of the proxy path.

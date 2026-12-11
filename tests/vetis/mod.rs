@@ -61,9 +61,7 @@ async fn test_get_proxy_to_target() -> VetisTestResult<()> {
         .add_host(target_host_config)
         .build();
 
-    server
-        .start()
-        .await?;
+    server.start().await?;
 
     let cert = fs::read(CA_CERT).await?;
     let client = deboa_tokio::Client::builder()
@@ -77,16 +75,9 @@ async fn test_get_proxy_to_target() -> VetisTestResult<()> {
         .await?;
 
     expect(request.status()).to_be(eq(StatusCode::OK));
-    expect(
-        request
-            .text()
-            .await?,
-    )
-    .to_be(eq("Hello, world!"));
+    expect(request.text().await?).to_be(eq("Hello, world!"));
 
-    server
-        .stop()
-        .await?;
+    server.stop().await?;
 
     Ok(())
 }
@@ -120,9 +111,7 @@ async fn test_post_proxy_to_target() -> VetisTestResult<()> {
             HandlerHookConfig::builder()
                 .handler(handler_fn(|request| async move {
                     let (_, body) = request.into_parts();
-                    let response = Response::builder()
-                        .status(StatusCode::OK)
-                        .body(body);
+                    let response = Response::builder().status(StatusCode::OK).body(body);
 
                     Ok(response)
                 }))
@@ -137,9 +126,7 @@ async fn test_post_proxy_to_target() -> VetisTestResult<()> {
         .add_host(target_host_config)
         .build();
 
-    server
-        .start()
-        .await?;
+    server.start().await?;
 
     let cert = fs::read(CA_CERT).await?;
     let client = deboa_tokio::Client::builder()
@@ -154,16 +141,9 @@ async fn test_post_proxy_to_target() -> VetisTestResult<()> {
         .await?;
 
     expect(response.status()).to_be(eq(StatusCode::OK));
-    expect(
-        response
-            .text()
-            .await?,
-    )
-    .to_be(eq("Something cool!"));
+    expect(response.text().await?).to_be(eq("Something cool!"));
 
-    server
-        .stop()
-        .await?;
+    server.stop().await?;
 
     Ok(())
 }
