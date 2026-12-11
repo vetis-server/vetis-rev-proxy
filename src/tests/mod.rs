@@ -26,14 +26,14 @@ fn test_proxy_path() -> VetisTestResult<()> {
 
 #[test]
 fn test_invalid_proxy_path_target() -> VetisTestResult<()> {
-    let some_path = ReverseProxyHookConfig::builder()
-        .target("")
-        .build();
+    let some_path = ReverseProxyHookConfig::builder().target("").build();
 
     assert!(some_path.is_err());
     assert_eq!(
         some_path.err(),
-        Some(VetisError::config(ConfigError::hook("Target cannot be empty")))
+        Some(VetisError::config(ConfigError::hook(
+            "Target cannot be empty"
+        )))
     );
 
     Ok(())
