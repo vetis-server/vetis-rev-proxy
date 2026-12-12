@@ -34,10 +34,15 @@ Currently only Tokio runtime is supported:
 Configure reverse proxy using the builder pattern:
 
 ```rust,ignore
-use vetis_proxy::ProxyPathConfig;
+use vetis_proxy::ProxyHookConfig;
+use vetis_matchers::request::{PathMatcher, PathMatcherConfig};
 
-let config = ProxyPathConfig::builder()
-    .uri("/api")
+let config = ProxyHookConfig::builder()
+    .matcher(PathMatcher::new(
+        PathMatcherConfig::builder()
+            .add_path("/api*")
+            .build()?,
+    ))
     .target("http://localhost:8080")
     .build()?;
 ```
@@ -45,16 +50,19 @@ let config = ProxyPathConfig::builder()
 ### vetis.yaml
 
 ```yaml
-type: rev-proxy
-uri: /api
+name: rev-proxy
+matcher:
+  type: "path"
+  paths:
+    - "/api*"
 target: http://localhost:8080
 ```
 
 ### Configuration Options
 
-#### ProxyPathConfig
+#### ProxyHookConfig
 
-- **uri**: The URI prefix for the proxy path (required)
+- **matcher**: If set, this hook will be only called if request meet the criteria defined by him, otherwise, all requests will call this hook (optional)
 - **target**: The target URL to forward requests to (required)
 
 ## Runtime-Specific Modules
