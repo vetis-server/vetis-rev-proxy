@@ -26,10 +26,6 @@ pub struct ReverseProxyHookConfigBuilder {
 
 impl ReverseProxyHookConfigBuilder {
     /// Allow set a matcher
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
     pub fn matcher<M>(mut self, matcher: M) -> Self
     where
         M: MatcherConfig + Send + Sync + 'static,
@@ -39,20 +35,12 @@ impl ReverseProxyHookConfigBuilder {
     }
 
     /// Allow set the target of the proxy path.
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
     pub fn target(mut self, target: &str) -> Self {
         self.target = target.into();
         self
     }
 
     /// Build the `ReverseProxyHookConfig` with the configured settings.
-    ///
-    /// # Returns
-    ///
-    /// * `VetisResult<ReverseProxyHookConfig>` - The `ReverseProxyHookConfig` with the configured settings.
     pub fn build(self) -> VetisResult<ReverseProxyHookConfig> {
         if self.target.is_empty() {
             return Err(VetisError::config(ConfigError::hook(
@@ -91,10 +79,6 @@ impl HookConfig for ReverseProxyHookConfig {
 
 impl ReverseProxyHookConfig {
     /// Creates a new `ProxyHookConfigBuilder` with default settings.
-    ///
-    /// # Returns
-    ///
-    /// * `ProxyHookConfigBuilder` - The builder.
     pub fn builder() -> ReverseProxyHookConfigBuilder {
         ReverseProxyHookConfigBuilder {
             matcher: None,
@@ -103,19 +87,11 @@ impl ReverseProxyHookConfig {
     }
 
     /// Returns the target of the proxy path.
-    ///
-    /// # Returns
-    ///
-    /// * `&str` - The target of the proxy path.
     pub fn target(&self) -> &str {
         &self.target
     }
 
     /// Returns mutable target of the proxy path.
-    ///
-    /// # Returns
-    ///
-    /// * `&mut Str` - The mutable target of the proxy path.
     pub fn target_mut(&mut self) -> &mut Str {
         &mut self.target
     }
