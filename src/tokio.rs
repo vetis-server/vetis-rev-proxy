@@ -29,14 +29,6 @@ unsafe impl Sync for ReverseProxyHook {}
 
 impl ReverseProxyHook {
     /// Create a new proxy path with provided configuration
-    ///
-    /// # Arguments
-    ///
-    /// * `config` - The proxy path configuration
-    ///
-    /// # Returns
-    ///
-    /// * `ProxyHook` - The proxy path
     pub fn new(config: ReverseProxyHookConfig) -> ReverseProxyHook {
         ReverseProxyHook {
             matcher: None,
