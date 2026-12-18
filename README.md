@@ -21,7 +21,7 @@ Add this to your `Cargo.toml`:
 vetis-rev-proxy = "0.1.0"
 ```
 
-### Runtime Features
+### Feature Flags
 
 Currently only Tokio runtime is supported:
 
