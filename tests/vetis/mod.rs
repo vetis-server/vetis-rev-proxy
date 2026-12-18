@@ -1,3 +1,5 @@
+use std::net::Ipv4Addr;
+
 use caramelo::{expect, matchers::eq};
 use deboa::{
     cert::{CertificateExt, ContentEncoding},
@@ -5,23 +7,19 @@ use deboa::{
 };
 use deboa_tokio::cert::DeboaCertificate;
 use http::{StatusCode, Version};
-use http_body_util::BodyExt as _;
 use tokio::fs;
-use vetis::{Response, VetisServer as _, VetisTestResult, host::Host as _};
-use vetis_rev_proxy::{ReverseProxyPathConfig, tokio::ReveseProxyPath};
+use vetis::{VetisTestResult, host::HostConfig};
+use vetis_rev_proxy::ReverseProxyHookConfig;
 use vetis_tokio::{
-    HostConfig, TlsConfig, Vetis,
-    host::{
-        Host,
-        path::{HandlerPath, handler_fn},
-    },
+    Response, TlsConfig, Vetis, VetisServer as _,
+    hook::{HandlerHookConfig, handler_fn},
 };
 
 use crate::common::{CA_CERT, SERVER_CERT, SERVER_KEY};
 
 #[tokio::test]
 async fn test_get_proxy_to_target() -> VetisTestResult<()> {
-    let security_config = TlsConfig::builder()
+    let tls_config = TlsConfig::builder()
         .ca_file(CA_CERT)
         .cert_file(SERVER_CERT)
         .key_file(SERVER_KEY)
@@ -30,64 +28,40 @@ async fn test_get_proxy_to_target() -> VetisTestResult<()> {
     let source_host_config = HostConfig::builder()
         .hostname("localhost")
         .root_directory(".")
-        .protos(&[Version::HTTP_11])
-        .tls(security_config)
-        .bind_addresses(&[(
-            "0.0.0.0"
-                .parse()
-                .unwrap(),
-            8084,
-        )])
+        .tls(tls_config)
+        .add_proto(Version::HTTP_11)
+        .add_bind_address(Ipv4Addr::UNSPECIFIED, 8084)
+        .add_hook(
+            ReverseProxyHookConfig::builder()
+                .target("http://localhost:8085")
+                .build()?,
+        )
         .build()?;
-
-    let mut source_host = Host::new(source_host_config).await?;
-    source_host.add_path(ReveseProxyPath::new(
-        ReverseProxyPathConfig::builder()
-            .uri("/")
-            .target("http://localhost:8085")
-            .build()?,
-    ));
 
     let target_host_config = HostConfig::builder()
         .hostname("localhost")
         .root_directory(".")
-        .bind_addresses(&[(
-            "0.0.0.0"
-                .parse()
-                .unwrap(),
-            8085,
-        )])
+        .add_bind_address(Ipv4Addr::UNSPECIFIED, 8085)
+        .add_hook(
+            HandlerHookConfig::builder()
+                .handler(handler_fn(|_request| async move {
+                    let response = Response::builder()
+                        .status(StatusCode::OK)
+                        .text("Hello, world!");
+                    Ok(response)
+                }))
+                .build()?,
+        )
         .build()?;
 
-    let mut target_host = Host::new(target_host_config).await?;
-    target_host.add_path(
-        HandlerPath::builder()
-            .uri("/")
-            .handler(handler_fn(|_req, _ctx| async move {
-                Ok(Response::builder()
-                    .status(StatusCode::OK)
-                    .text("Hello, world!"))
-            }))
-            .build()?,
-    );
-
-    assert_eq!(
-        target_host
-            .config()
-            .hostname(),
-        "localhost"
-    );
+    assert_eq!(target_host_config.hostname(), "localhost");
 
     let mut server = Vetis::builder()
-        .add_host(source_host)
-        .await?
-        .add_host(target_host)
-        .await?
+        .add_host(source_host_config)
+        .add_host(target_host_config)
         .build();
 
-    server
-        .start()
-        .await?;
+    server.start().await?;
 
     let cert = fs::read(CA_CERT).await?;
     let client = deboa_tokio::Client::builder()
@@ -101,23 +75,16 @@ async fn test_get_proxy_to_target() -> VetisTestResult<()> {
         .await?;
 
     expect(request.status()).to_be(eq(StatusCode::OK));
-    expect(
-        request
-            .text()
-            .await?,
-    )
-    .to_be(eq("Hello, world!"));
+    expect(request.text().await?).to_be(eq("Hello, world!"));
 
-    server
-        .stop()
-        .await?;
+    server.stop().await?;
 
     Ok(())
 }
 
 #[tokio::test]
 async fn test_post_proxy_to_target() -> VetisTestResult<()> {
-    let security_config = TlsConfig::builder()
+    let tls_config = TlsConfig::builder()
         .ca_file(CA_CERT)
         .cert_file(SERVER_CERT)
         .key_file(SERVER_KEY)
@@ -126,70 +93,40 @@ async fn test_post_proxy_to_target() -> VetisTestResult<()> {
     let source_host_config = HostConfig::builder()
         .hostname("localhost")
         .root_directory(".")
-        .protos(&[Version::HTTP_11])
-        .tls(security_config.clone())
-        .bind_addresses(&[(
-            "0.0.0.0"
-                .parse()
-                .unwrap(),
-            9093,
-        )])
+        .tls(tls_config.clone())
+        .add_proto(Version::HTTP_11)
+        .add_bind_address(Ipv4Addr::UNSPECIFIED, 9093)
+        .add_hook(
+            ReverseProxyHookConfig::builder()
+                .target("http://localhost:9094")
+                .build()?,
+        )
         .build()?;
-
-    let mut source_host = Host::new(source_host_config).await?;
-    source_host.add_path(ReveseProxyPath::new(
-        ReverseProxyPathConfig::builder()
-            .uri("/")
-            .target("http://localhost:9094")
-            .build()?,
-    ));
 
     let target_host_config = HostConfig::builder()
         .hostname("localhost")
         .root_directory(".")
-        .bind_addresses(&[(
-            "0.0.0.0"
-                .parse()
-                .unwrap(),
-            9094,
-        )])
+        .add_bind_address(Ipv4Addr::UNSPECIFIED, 9094)
+        .add_hook(
+            HandlerHookConfig::builder()
+                .handler(handler_fn(|request| async move {
+                    let (_, body) = request.into_parts();
+                    let response = Response::builder().status(StatusCode::OK).body(body);
+
+                    Ok(response)
+                }))
+                .build()?,
+        )
         .build()?;
 
-    let mut target_host = Host::new(target_host_config).await?;
-    target_host.add_path(
-        HandlerPath::builder()
-            .uri("/")
-            .handler(handler_fn(|req, _ctx| async move {
-                let (_parts, body) = req.into_parts();
-                let text = body
-                    .collect()
-                    .await
-                    .unwrap()
-                    .to_bytes();
-                Ok(Response::builder()
-                    .status(StatusCode::OK)
-                    .bytes(text.as_ref()))
-            }))
-            .build()?,
-    );
-
-    assert_eq!(
-        target_host
-            .config()
-            .hostname(),
-        "localhost"
-    );
+    assert_eq!(target_host_config.hostname(), "localhost");
 
     let mut server = Vetis::builder()
-        .add_host(source_host)
-        .await?
-        .add_host(target_host)
-        .await?
+        .add_host(source_host_config)
+        .add_host(target_host_config)
         .build();
 
-    server
-        .start()
-        .await?;
+    server.start().await?;
 
     let cert = fs::read(CA_CERT).await?;
     let client = deboa_tokio::Client::builder()
@@ -204,16 +141,9 @@ async fn test_post_proxy_to_target() -> VetisTestResult<()> {
         .await?;
 
     expect(response.status()).to_be(eq(StatusCode::OK));
-    expect(
-        response
-            .text()
-            .await?,
-    )
-    .to_be(eq("Something cool!"));
+    expect(response.text().await?).to_be(eq("Something cool!"));
 
-    server
-        .stop()
-        .await?;
+    server.stop().await?;
 
     Ok(())
 }
